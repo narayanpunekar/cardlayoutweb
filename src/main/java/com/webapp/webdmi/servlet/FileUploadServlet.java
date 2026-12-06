@@ -30,6 +30,7 @@ import java.io.PrintWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.HashMap;
@@ -94,6 +95,34 @@ public class FileUploadServlet extends HttpServlet {
         Scanner s = null;
         DataInputStream in = null;
         try {
+            //final String strPath = "../webapps/cardlayoutweb/metadata/";
+            final String strPath = "../webapps/cardlayoutweb/";
+            Path path = Paths.get(strPath);
+            if (Files.notExists(path, NOFOLLOW_LINKS)) {
+                Files.createDirectory(path);
+            }
+            
+            Part filePart = request.getPart("file");
+            String strFilename = getFileName(filePart);
+            log.info("Part strFilename=" + strFilename);
+            
+            out = null;
+            fileContent = null;
+            writer = response.getWriter();
+            log.info("FilePath: " + strPath + File.separator + strFilename);
+            out = new FileOutputStream(new File(strPath + File.separator + strFilename));
+            fileContent = filePart.getInputStream();
+            int read = 0;
+            //byte[] bytes = new byte[1024];
+            byte[] bytes = new byte[4096];
+            while ((read = fileContent.read(bytes)) != -1) {
+                String strByteString = new String(bytes, StandardCharsets.UTF_8);
+                log.info("read=" + read + " bytes=" + strByteString);
+                out.write(bytes, 0, read);
+            }
+            log.info("File created: " + strPath + strFilename);
+            log.log(Level.INFO, "File {0} uploaded to {1}", new Object[]{strFilename,strPath});
+
             Path pathToFile = Paths.get("../webapps/cardlayoutweb/ProductBacklog.xml");
             log.info("pathToFile=" + pathToFile.toAbsolutePath().toString());
             //String pattern = "ProductBacklog.xml";
@@ -121,28 +150,6 @@ public class FileUploadServlet extends HttpServlet {
             log.info(xmlDocument.getFirstChild().getNodeName() + " FirstChild ");
             clsXmlTraverser.fnTraverseNode(xmlDocument.getFirstChild());
             clsXmlTraverser.fnIterator();
-        
-            final String strPath = "../webapps/cardlayoutweb/";
-            Part filePart = request.getPart("file");
-            String strFilename = getFileName(filePart);
-            log.info("Part strFilename=" + strFilename);
-            
-            out = null;
-            fileContent = null;
-            writer = response.getWriter();
-            log.info("FilePath: " + strPath + File.separator + strFilename);
-            out = new FileOutputStream(new File(strPath + File.separator + strFilename));
-            fileContent = filePart.getInputStream();
-            int read = 0;
-            //byte[] bytes = new byte[1024];
-            byte[] bytes = new byte[4096];
-            while ((read = fileContent.read(bytes)) != -1) {
-                String strByteString = new String(bytes, StandardCharsets.UTF_8);
-                log.info("read=" + read + " bytes=" + strByteString);
-                out.write(bytes, 0, read);
-            }
-            log.info("File created: " + strPath + strFilename);
-            log.log(Level.INFO, "File {0} uploaded to {1}", new Object[]{strFilename,strPath});
 
             HttpSession session = request.getSession();
             int Cnt = 1;
@@ -153,6 +160,7 @@ public class FileUploadServlet extends HttpServlet {
 
             //session.setAttribute("employee", null);
             request.getRequestDispatcher("/SolutionsDepartment_1.jsp").forward(request, response);
+            //request.getRequestDispatcher("/WhereTo.jsp").forward(request, response);
         } catch (FileNotFoundException fne) {
             log.info("ERROR: " + fne.getMessage());
         } finally {
